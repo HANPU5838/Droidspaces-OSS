@@ -1,0 +1,28 @@
+*.o
+*.tar.gz
+*.deb
+output/
+*.img
+*.patch
+*.diff
+*.rej
+*.orig
+*.config
+.cache
+.claude
+
+# Keystores
+*.keystore
+local.properties
+
+# IDE / tooling
+compile_commands.json
+
+# Nix stuff
+/result
+*.qcow2
+
+# Android stuff
+.gradle
+# Python
+__pycache__/

@@ -1,0 +1,262 @@
+package com.droidspaces.app.util
+
+import android.content.Context
+import com.topjohnwu.superuser.Shell
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+data class CpuPolicy(
+    val id: String,
+    val cpus: String,
+    val governor: String,
+    val minKhz: Long,
+    val maxKhz: Long,
+    val hwMinKhz: Long,
+    val hwMaxKhz: Long,
+) {
+    val label: String get() = "CPU " + cpus.replace(' ', ',')
+}
+
+data class GpuState(
+    val levels: Int,
+    val minLevel: Int,
+    val maxLevel: Int,
+    val freqsKhz: List<Long>,
+) {
+    val currentLevel: Int get() = minLevel
+    val currentKhz: Long get() = freqsKhz.getOrElse(minLevel) { 0L }
+    val maxKhz: Long get() = freqsKhz.firstOrNull() ?: 0L
+    val minKhz: Long get() = freqsKhz.lastOrNull() ?: 0L
+    fun levelForPreset(fraction: Double): Int =
+        (levels - 1).coerceAtLeast(0).let { top -> (top * fraction).toInt().coerceIn(0, top) }
+    fun khzForLevel(level: Int): Long = freqsKhz.getOrElse(level) { 0L }
+}
+
+data class PerfSnapshot(
+    val cpu: List<CpuPolicy>,
+    val gpu: GpuState?,
+    val savedAt: Long,
+)
+
+enum class GpuPreset(val fraction: Double) {
+    Power(1.0),
+    Balanced(0.5),
+    Performance(0.25),
+    Max(0.0),
+}
+
+object PerformanceTuner {
+    private const val SNAPSHOT_FILE = "perf_snapshot.json"
+    private const val DIRTY_FILE = "perf_dirty.flag"
+    private const val CPUFREQ_ROOT = "/sys/devices/system/cpu/cpufreq"
+    private const val KGSL_ROOT = "/sys/class/kgsl/kgsl-3d0"
+
+    private fun snapshotFile(context: Context) = File(context.filesDir, SNAPSHOT_FILE)
+    private fun dirtyFile(context: Context) = File(context.filesDir, DIRTY_FILE)
+
+    private suspend fun exec(vararg commands: String): Shell.Result =
+        withContext(Dispatchers.IO) { Shell.cmd(*commands).exec() }
+
+    suspend fun readCpu(): List<CpuPolicy> {
+        val script = buildString {
+            append("for p in ")
+            append(CPUFREQ_ROOT)
+            append("/policy*; do [ -d \"\$p\" ] || continue; ")
+            append("echo \"\${p##*/}|\$(cat \$p/related_cpus 2>/dev/null)|\$(cat \$p/scaling_governor 2>/dev/null)|")
+            append("\$(cat \$p/scaling_min_freq 2>/dev/null)|\$(cat \$p/scaling_max_freq 2>/dev/null)|")
+            append("\$(cat \$p/cpuinfo_min_freq 2>/dev/null)|\$(cat \$p/cpuinfo_max_freq 2>/dev/null)\"; done")
+        }
+        return exec(script).out.mapNotNull { line ->
+            val parts = line.trim().split('|')
+            if (parts.size < 7) return@mapNotNull null
+            val min = parts[3].toLongOrNull() ?: return@mapNotNull null
+            val max = parts[4].toLongOrNull() ?: return@mapNotNull null
+            val hwMin = parts[5].toLongOrNull() ?: min
+            val hwMax = parts[6].toLongOrNull() ?: max
+            CpuPolicy(
+                id = parts[0],
+                cpus = parts[1].trim(),
+                governor = parts[2],
+                minKhz = min,
+                maxKhz = max,
+                hwMinKhz = hwMin.coerceAtLeast(1),
+                hwMaxKhz = hwMax.coerceAtLeast(hwMin + 1),
+            )
+        }.sortedBy { it.id.removePrefix("policy").toIntOrNull() ?: 0 }
+    }
+
+    suspend fun readGpu(): GpuState? {
+        val script = "G=$KGSL_ROOT; [ -d \"\$G\" ] || { echo none; exit 0; }; " +
+            "echo \"\$(cat \$G/num_pwrlevels 2>/dev/null)|\$(cat \$G/min_pwrlevel 2>/dev/null)|" +
+            "\$(cat \$G/max_pwrlevel 2>/dev/null)|\$(cat \$G/gpu_available_frequencies 2>/dev/null)\""
+        val line = exec(script).out.firstOrNull()?.trim() ?: return null
+        if (line == "none") return null
+        val parts = line.split('|')
+        if (parts.size < 4) return null
+        val levels = parts[0].toIntOrNull() ?: return null
+        val minLevel = parts[1].toIntOrNull() ?: return null
+        val maxLevel = parts[2].toIntOrNull() ?: 0
+        val freqs = parts[3].split(' ').mapNotNull { it.trim().toLongOrNull() }
+        if (levels <= 0 || freqs.isEmpty()) return null
+        return GpuState(
+            levels = levels,
+            minLevel = minLevel.coerceIn(0, levels - 1),
+            maxLevel = maxLevel.coerceIn(0, levels - 1),
+            freqsKhz = freqs,
+        )
+    }
+
+    suspend fun readTemperatureC(): Int? {
+        val script = "for z in /sys/class/thermal/thermal_zone*/temp; do cat \"\$z\" 2>/dev/null; done | sort -n | tail -1"
+        val raw = exec(script).out.firstOrNull()?.trim()?.toLongOrNull() ?: return null
+        return (raw / 1000L).toInt()
+    }
+
+    fun hasSnapshot(context: Context): Boolean = snapshotFile(context).isFile
+
+    fun isDirty(context: Context): Boolean = dirtyFile(context).isFile
+
+    suspend fun saveSnapshot(context: Context, cpu: List<CpuPolicy>, gpu: GpuState?): PerfSnapshot {
+        val snapshot = PerfSnapshot(cpu, gpu, System.currentTimeMillis())
+        val cpuArray = JSONArray()
+        cpu.forEach { policy ->
+            cpuArray.put(
+                JSONObject()
+                    .put("id", policy.id)
+                    .put("cpus", policy.cpus)
+                    .put("governor", policy.governor)
+                    .put("min", policy.minKhz)
+                    .put("max", policy.maxKhz)
+                    .put("hwMin", policy.hwMinKhz)
+                    .put("hwMax", policy.hwMaxKhz)
+            )
+        }
+        val root = JSONObject()
+            .put("savedAt", snapshot.savedAt)
+            .put("cpu", cpuArray)
+        gpu?.let {
+            root.put(
+                "gpu",
+                JSONObject()
+                    .put("levels", it.levels)
+                    .put("minLevel", it.minLevel)
+                    .put("maxLevel", it.maxLevel)
+                    .put("freqs", JSONArray(it.freqsKhz))
+            )
+        }
+        withContext(Dispatchers.IO) {
+            snapshotFile(context).writeText(root.toString())
+            dirtyFile(context).writeText("1")
+        }
+        return snapshot
+    }
+
+    suspend fun loadSnapshot(context: Context): PerfSnapshot? = withContext(Dispatchers.IO) {
+        val file = snapshotFile(context)
+        if (!file.isFile) return@withContext null
+        runCatching {
+            val root = JSONObject(file.readText())
+            val cpuJson = root.optJSONArray("cpu") ?: JSONArray()
+            val cpu = buildList {
+                for (index in 0 until cpuJson.length()) {
+                    val item = cpuJson.getJSONObject(index)
+                    add(
+                        CpuPolicy(
+                            id = item.getString("id"),
+                            cpus = item.optString("cpus"),
+                            governor = item.optString("governor"),
+                            minKhz = item.optLong("min"),
+                            maxKhz = item.optLong("max"),
+                            hwMinKhz = item.optLong("hwMin"),
+                            hwMaxKhz = item.optLong("hwMax"),
+                        )
+                    )
+                }
+            }
+            val gpuJson = root.optJSONObject("gpu")
+            val gpu = gpuJson?.let {
+                val freqs = it.optJSONArray("freqs") ?: JSONArray()
+                GpuState(
+                    levels = it.optInt("levels"),
+                    minLevel = it.optInt("minLevel"),
+                    maxLevel = it.optInt("maxLevel"),
+                    freqsKhz = List(freqs.length()) { index -> freqs.optLong(index) },
+                )
+            }
+            PerfSnapshot(cpu, gpu, root.optLong("savedAt"))
+        }.getOrNull()
+    }
+
+    suspend fun applyCpu(policy: CpuPolicy, minKhz: Long, maxKhz: Long): Boolean {
+        val min = minKhz.coerceIn(policy.hwMinKhz, policy.hwMaxKhz)
+        val max = maxKhz.coerceIn(min, policy.hwMaxKhz)
+        val script = buildString {
+            append("P=")
+            append(ContainerCommandBuilder.quote("$CPUFREQ_ROOT/${policy.id}"))
+            append("; ")
+            append("[ -d \"\$P\" ] || exit 2; ")
+            append("if [ $min -gt \$(cat \$P/scaling_max_freq) ]; then echo $max > \$P/scaling_max_freq || exit 3; fi; ")
+            append("echo $min > \$P/scaling_min_freq || exit 4; ")
+            append("echo $max > \$P/scaling_max_freq || exit 5")
+        }
+        return exec(script).isSuccess
+    }
+
+    suspend fun applyGpu(level: Int): Boolean {
+        val script = "G=$KGSL_ROOT; [ -d \"\$G\" ] || exit 2; " +
+            "M=\$(cat \$G/max_pwrlevel 2>/dev/null); " +
+            "if [ -n \"\$M\" ] && [ $level -lt \$M ]; then echo $level > \$G/max_pwrlevel || exit 3; fi; " +
+            "echo $level > \$G/min_pwrlevel || exit 4; " +
+            "echo $level > \$G/max_pwrlevel || exit 5"
+        return exec(script).isSuccess
+    }
+
+    suspend fun restoreAll(cpu: List<CpuPolicy>, gpu: GpuState?): Boolean {
+        var success = true
+        cpu.forEach { policy ->
+            val script = buildString {
+                append("P=")
+                append(ContainerCommandBuilder.quote("$CPUFREQ_ROOT/${policy.id}"))
+                append("; [ -d \"\$P\" ] || exit 0; ")
+                append("echo ")
+                append(ContainerCommandBuilder.quote(policy.governor))
+                append(" > \$P/scaling_governor 2>/dev/null; ")
+                append("echo ${policy.hwMaxKhz} > \$P/scaling_max_freq 2>/dev/null; ")
+                append("echo ${policy.minKhz} > \$P/scaling_min_freq 2>/dev/null; ")
+                append("echo ${policy.maxKhz} > \$P/scaling_max_freq 2>/dev/null")
+            }
+            if (!exec(script).isSuccess) success = false
+        }
+        gpu?.let {
+            val script = "G=$KGSL_ROOT; [ -d \"\$G\" ] || exit 0; " +
+                "echo ${it.maxLevel} > \$G/max_pwrlevel 2>/dev/null; " +
+                "echo ${it.minLevel} > \$G/min_pwrlevel 2>/dev/null; " +
+                "echo ${it.maxLevel} > \$G/max_pwrlevel 2>/dev/null"
+            if (!exec(script).isSuccess) success = false
+        }
+        return success
+    }
+
+    suspend fun restoreFromSnapshot(context: Context): Boolean {
+        val snapshot = loadSnapshot(context) ?: return false
+        val restored = restoreAll(snapshot.cpu, snapshot.gpu)
+        val cpuNow = readCpu()
+        val verified = snapshot.cpu.all { origin ->
+            val current = cpuNow.firstOrNull { it.id == origin.id } ?: return@all false
+            current.minKhz == origin.minKhz && current.maxKhz == origin.maxKhz
+        }
+        if (restored && verified) {
+            clear(context)
+            return true
+        }
+        return false
+    }
+
+    fun clear(context: Context) {
+        snapshotFile(context).delete()
+        dirtyFile(context).delete()
+    }
+}
