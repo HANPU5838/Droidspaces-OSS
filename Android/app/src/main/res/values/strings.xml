@@ -191,6 +191,7 @@
     <string name="container_info">Container Info</string>
     <string name="distribution">Distribution</string>
     <string name="version">Version</string>
+    <string name="version_with_rev" translatable="false">%1$s (%2$s)</string>
     <string name="hostname">Hostname</string>
     <string name="ip_address">IP Address</string>
     <string name="uptime">Uptime</string>
@@ -778,4 +779,25 @@
     <string name="upstream_max">Up to %1$d interfaces. Untick one to add another.</string>
     <string name="bind_path_separator">Paths cannot contain , or :</string>
     <string name="keep_editing">Keep editing</string>
+    <string name="perf_title">Performance</string>
+    <string name="perf_cpu_section">CPU</string>
+    <string name="perf_gpu_section">GPU</string>
+    <string name="perf_preset_power">Power saving</string>
+    <string name="perf_preset_balanced">Balanced</string>
+    <string name="perf_preset_performance">Performance</string>
+    <string name="perf_preset_max">Maximum</string>
+    <string name="perf_temperature">Temperature: %1$s℃</string>
+    <string name="perf_cpu_cluster">CPU %1$s</string>
+    <string name="perf_gpu_level">GPU level %1$d</string>
+    <string name="perf_gpu_unavailable">This device has no adjustable GPU level file.</string>
+    <string name="perf_global_note">These limits apply to the whole device, the system and every container share them. Nothing is overclocked and a reboot clears every value.</string>
+    <string name="perf_apply">Apply</string>
+    <string name="perf_restore">Restore defaults</string>
+    <string name="perf_applied">Applied</string>
+    <string name="perf_apply_failed">Some values could not be written</string>
+    <string name="perf_restored">Restored</string>
+    <string name="perf_restore_failed">Restore failed, the snapshot was kept</string>
+    <string name="perf_thermal_restore">Temperature too high, defaults restored</string>
+    <string name="perf_card_title">Performance</string>
+    <string name="perf_card_subtitle">CPU and GPU frequency limits</string>
 </resources>

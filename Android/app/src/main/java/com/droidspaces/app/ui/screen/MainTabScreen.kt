@@ -32,6 +32,7 @@ import androidx.activity.compose.BackHandler
 import com.droidspaces.app.ui.component.DroidspacesStatus
 import com.droidspaces.app.ui.component.DroidspacesStatusCard
 import com.droidspaces.app.ui.component.SystemInfoCard
+import com.droidspaces.app.ui.component.PerformanceCard
 import com.droidspaces.app.util.DroidspacesBackendStatus
 import com.droidspaces.app.util.SystemInfoManager
 import com.droidspaces.app.ui.viewmodel.AppStateViewModel
@@ -71,6 +72,7 @@ fun MainTabScreen(
     requestedTab: TabItem? = null,
     onRequestedTabConsumed: () -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
+    onNavigateToPerformance: () -> Unit = {},
     onNavigateToInstallation: () -> Unit = {},
     onNavigateToContainerInstallation: (android.net.Uri) -> Unit = {},
     onNavigateToEditContainer: (String) -> Unit = {},
@@ -287,6 +289,7 @@ fun MainTabScreen(
                             },
                             containerCount = containerCount,
                             runningCount = runningCount,
+                            onNavigateToPerformance = onNavigateToPerformance,
                             onRefresh = { performRefresh(TabItem.Home) },
                             bottomBarInset = bottomBarHeight
                         )
@@ -359,6 +362,7 @@ private fun HomeTabContent(
     containerCount: Int,
     runningCount: Int,
     onRefresh: suspend () -> Unit,
+    onNavigateToPerformance: () -> Unit = {},
     bottomBarInset: Dp = 0.dp
 ) {
     val context = LocalContext.current
@@ -444,6 +448,10 @@ private fun HomeTabContent(
             }
 
             SystemInfoCard(refreshTrigger = refreshTrigger)
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            PerformanceCard(onClick = onNavigateToPerformance)
 
             Spacer(modifier = Modifier.height(16.dp))
 

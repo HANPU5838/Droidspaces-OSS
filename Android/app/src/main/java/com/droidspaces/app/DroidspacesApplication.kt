@@ -3,6 +3,7 @@ package com.droidspaces.app
 import android.app.Application
 import android.system.Os
 import com.topjohnwu.superuser.Shell
+import com.droidspaces.app.util.PerformanceTuner
 import com.droidspaces.app.util.SystemInfoManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +28,14 @@ class DroidspacesApplication : Application() {
         // Pre-load system info in parallel on boot (non-blocking)
         applicationScope.launch {
             SystemInfoManager.initialize(this@DroidspacesApplication)
+        }
+
+        if (PerformanceTuner.isDirty(this)) {
+            applicationScope.launch {
+                if (!PerformanceTuner.restoreFromSnapshot(this@DroidspacesApplication)) {
+                    PerformanceTuner.clear(this@DroidspacesApplication)
+                }
+            }
         }
     }
 }

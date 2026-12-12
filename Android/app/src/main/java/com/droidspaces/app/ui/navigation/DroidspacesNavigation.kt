@@ -24,6 +24,7 @@ import com.droidspaces.app.ui.screen.MainTabScreen
 import com.droidspaces.app.ui.screen.TabItem
 import com.droidspaces.app.ui.screen.RootCheckScreen
 import com.droidspaces.app.ui.screen.SettingsScreen
+import com.droidspaces.app.ui.screen.PerformanceScreen
 import com.droidspaces.app.ui.screen.RequirementsScreen
 import com.droidspaces.app.ui.screen.AutoBootPriorityScreen
 import com.droidspaces.app.ui.screen.TerminalAppearanceScreen
@@ -72,6 +73,7 @@ sealed class Screen(val route: String) {
         fun createRoute(fromInstallation: Boolean = false) = "home?fromInstallation=$fromInstallation"
     }
     data object Settings : Screen("settings")
+    data object Performance : Screen("performance")
     data object Requirements : Screen("requirements")
     data object AutoBootPriority : Screen("auto_boot_priority")
     data object TerminalAppearance : Screen("terminal_appearance")
@@ -324,6 +326,9 @@ fun DroidspacesNavigation(
                 onNavigateToSettings = {
                     navController.navigate(Screen.Settings.route)
                 },
+                onNavigateToPerformance = {
+                    navController.navigate(Screen.Performance.route)
+                },
                 onNavigateToInstallation = {
                     navController.navigate(Screen.Installation.route)
                 },
@@ -512,6 +517,12 @@ fun DroidspacesNavigation(
                     navController.popBackStack()
                 }
             }
+        }
+
+        composable(Screen.Performance.route) {
+            PerformanceScreen(
+                onBack = { navController.popBackStack() }
+            )
         }
 
         composable(Screen.Settings.route) {

@@ -13,6 +13,13 @@ val gitCommitCount = runCatching {
         .standardOutput.asText.get().trim().toInt()
 }.getOrDefault(0)
 
+// Same string as GIT_REV in the Makefile, so the About row and the backend's
+// help name the same commit
+val gitRev = runCatching {
+    providers.exec { commandLine("git", "describe", "--always", "--dirty", "--exclude=*") }
+        .standardOutput.asText.get().trim().ifEmpty { null }
+}.getOrNull() ?: "unknown"
+
 // One version for the app and the backend it ships: DS_VERSION from the C header
 val dsVersionName = Regex("#define\\s+DS_VERSION\\s+\"([^\"]+)\"")
     .find(file("../../src/include/droidspaces.h").readText())?.groupValues?.get(1) ?: "1.0.0"
@@ -38,6 +45,8 @@ android {
         targetSdk = 34
         versionCode = dsVersionCodeVal
         versionName = dsVersionName
+        buildConfigField("String", "GIT_REV", "\"$gitRev\"")
+        ndk { abiFilters += "arm64-v8a" }
     }
 
     signingConfigs {
@@ -117,6 +126,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
@@ -147,12 +157,14 @@ tasks.register<Copy>("generateBootModule") {
 }
 
 // The backend the APK ships. make is incremental, so an unchanged src/ costs one no-op per arch
-val phoneArches = listOf("aarch64", "armhf", "x86_64", "x86")
+val phoneArches = listOf("aarch64")
 val buildBackend = tasks.register<Exec>("buildBackend") {
     workingDir(repo)
     commandLine(listOf("make") + phoneArches)
     inputs.dir(repo.dir("src"))
     inputs.file(repo.file("Makefile"))
+    // A commit or a stash changes no source, but the binary prints the commit
+    inputs.property("gitRev", gitRev)
     outputs.files(phoneArches.map { repo.file("output/droidspaces-$it") })
 }
 val backendAssets = tasks.register<Sync>("backendAssets") {

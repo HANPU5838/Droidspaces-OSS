@@ -682,4 +682,25 @@
     <string name="toggle_run_at_boot">切换开机自启动状态</string>
     <string name="termux_x11_option">Termux:X11</string>
     <string name="launch_x11_description">在 Termux:X11 应用中显示 X11 桌面</string>
+    <string name="perf_title">性能调节</string>
+    <string name="perf_cpu_section">CPU</string>
+    <string name="perf_gpu_section">GPU</string>
+    <string name="perf_preset_power">省电</string>
+    <string name="perf_preset_balanced">均衡</string>
+    <string name="perf_preset_performance">性能</string>
+    <string name="perf_preset_max">拉满</string>
+    <string name="perf_temperature">温度：%1$s℃</string>
+    <string name="perf_cpu_cluster">CPU %1$s</string>
+    <string name="perf_gpu_level">GPU 档位 %1$d</string>
+    <string name="perf_gpu_unavailable">此设备没有可调节的 GPU 档位文件</string>
+    <string name="perf_global_note">这些限制作用于整台设备，系统和所有容器共用；不会超频，重启后全部失效。</string>
+    <string name="perf_apply">应用</string>
+    <string name="perf_restore">恢复默认</string>
+    <string name="perf_applied">已应用</string>
+    <string name="perf_apply_failed">部分值写入失败</string>
+    <string name="perf_restored">已恢复默认</string>
+    <string name="perf_restore_failed">恢复失败，快照已保留</string>
+    <string name="perf_thermal_restore">温度过高，已自动恢复默认</string>
+    <string name="perf_card_title">性能调节</string>
+    <string name="perf_card_subtitle">CPU 与 GPU 频率上限</string>
 </resources>

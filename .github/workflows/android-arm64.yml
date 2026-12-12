@@ -1,0 +1,122 @@
+name: Android arm64
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "发布该 tag 对应的 Release（须与 DS_VERSION 一致）"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build arm64 APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      TAG: ${{ inputs.tag_name || (github.ref_type == 'tag' && github.ref_name) || '' }}
+      TOOLCHAINS_URL: https://github.com/ravindu644/Droidspaces-OSS/releases/download/compilers-25843896720
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        fetch-depth: 0
+
+    - uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: gradle
+
+    - name: Cache aarch64 toolchain
+      id: toolchain
+      uses: actions/cache@v4
+      with:
+        path: ~/toolchains
+        key: musl-toolchain-aarch64
+
+    - name: Download aarch64 toolchain
+      if: steps.toolchain.outputs.cache-hit != 'true'
+      run: |
+        mkdir -p $HOME/toolchains && cd $HOME/toolchains
+        wget -q $TOOLCHAINS_URL/aarch64-linux-musl-cross.tar.zst
+        tar -xf aarch64-linux-musl-cross.tar.zst && rm aarch64-linux-musl-cross.tar.zst
+
+    - name: Settle the version
+      run: |
+        VERSION=$(grep "DS_VERSION" src/include/droidspaces.h | awk '{print $3}' | tr -d '"')
+        echo "DS_VERSION=$VERSION" >> $GITHUB_ENV
+        if [ -n "$TAG" ]; then
+          [ "${TAG#v}" = "$VERSION" ] || { echo "Tag $TAG does not match DS_VERSION $VERSION"; exit 1; }
+        fi
+
+    - name: Decode Keystore
+      env:
+        RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
+      if: env.RELEASE_KEYSTORE != ''
+      run: echo "$RELEASE_KEYSTORE" | base64 -d > droidspaces.keystore
+
+    - name: Require the key for a release
+      if: env.TAG != ''
+      env:
+        RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
+        KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      run: |
+        [ -n "$RELEASE_KEYSTORE" ] && [ -n "$KEYSTORE_PASSWORD" ] || { echo "set RELEASE_KEYSTORE and KEYSTORE_PASSWORD"; exit 1; }
+
+    - name: Build arm64 APK
+      run: |
+        cd Android
+        ./gradlew assembleRelease --no-daemon \
+          -PKEYSTORE_PASSWORD="${{ secrets.KEYSTORE_PASSWORD }}" \
+          -PKEY_ALIAS="${{ secrets.KEY_ALIAS }}" \
+          -PKEY_PASSWORD="${{ secrets.KEY_PASSWORD }}"
+
+    - name: Stage artifact
+      run: |
+        HASH=$(git log -1 --pretty=%h)
+        mkdir -p dist
+        cp Android/app/build/outputs/apk/release/app-release.apk \
+           "dist/Droidspaces-arm64-v${DS_VERSION}-${HASH}.apk"
+        (cd dist && sha256sum *.apk > SHA256SUMS)
+        echo "APK_FILE=$(ls dist/*.apk)" >> $GITHUB_ENV
+
+    - name: Upload artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: droidspaces-arm64
+        path: dist/
+        if-no-files-found: error
+
+    - name: Generate Changelog
+      if: env.TAG != ''
+      run: |
+        END=HEAD
+        git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null && END="${TAG}"
+        PREV=$(git describe --tags --abbrev=0 "${END}^" 2>/dev/null || true)
+        {
+          echo "## What's Changed"
+          git log --no-merges --pretty=format:"* %s (%h)" ${PREV:+${PREV}..}${END}
+          echo
+          echo
+          echo "---"
+          echo "**arm64 APK · Automated Release**"
+        } > dist/CHANGELOG.md
+
+    - name: Publish GitHub Release
+      if: env.TAG != ''
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: ${{ env.TAG }}
+        name: Droidspaces ${{ env.TAG }} (arm64)
+        target_commitish: ${{ github.sha }}
+        files: |
+          dist/*.apk
+          dist/SHA256SUMS
+        body_path: dist/CHANGELOG.md
+        draft: false
+        prerelease: false
