@@ -48,6 +48,12 @@ jobs:
         wget -q $TOOLCHAINS_URL/aarch64-linux-musl-cross.tar.zst
         tar -xf aarch64-linux-musl-cross.tar.zst && rm aarch64-linux-musl-cross.tar.zst
 
+    - name: Put the toolchain on PATH
+      run: |
+        BIN=$(dirname "$(find "$HOME/toolchains" -name 'aarch64-linux-musl-gcc' -type f -print -quit)")
+        echo "toolchain bin: $BIN"
+        echo "$BIN" >> $GITHUB_PATH
+
     - name: Settle the version
       run: |
         VERSION=$(grep "DS_VERSION" src/include/droidspaces.h | awk '{print $3}' | tr -d '"')
