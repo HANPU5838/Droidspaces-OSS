@@ -25,6 +25,8 @@ jobs:
     - uses: actions/checkout@v5
       with:
         fetch-depth: 0
+        # APK 里的 BusyBox 从 external/busybox 子模块编译
+        submodules: true
 
     - uses: actions/setup-java@v4
       with:
