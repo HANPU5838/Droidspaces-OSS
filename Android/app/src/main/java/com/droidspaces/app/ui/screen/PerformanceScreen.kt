@@ -143,7 +143,7 @@ fun PerformanceScreen(onBack: () -> Unit) {
         temperature = PerformanceTuner.readTemperatureC()
         hasSnapshot = PerformanceTuner.hasSnapshot(context)
         autoRemainingMs = if (PerformanceTuner.isDirty(context)) {
-            PerformanceTuner.remainingAutoRestoreMs(context)
+            PerformanceTuner.autoRestoreRemainingMs(context)
         } else {
             0L
         }
@@ -167,7 +167,7 @@ fun PerformanceScreen(onBack: () -> Unit) {
         while (true) {
             val dirty = PerformanceTuner.isDirty(context)
             if (dirty) {
-                autoRemainingMs = PerformanceTuner.remainingAutoRestoreMs(context)
+                autoRemainingMs = PerformanceTuner.autoRestoreRemainingMs(context)
                 if (PerformanceTuner.isAutoRestoreDue(context)) {
                     busy = true
                     val restored = PerformanceTuner.restoreFromSnapshot(context)
