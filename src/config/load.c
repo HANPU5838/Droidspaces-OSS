@@ -150,6 +150,8 @@ int ds_config_load_file(FILE *f, struct ds_config *cfg) {
       cfg->virgl_extra_flags = val[0] ? strdup(val) : NULL;
     } else if (strcmp(key, "enable_pulseaudio") == 0) {
       cfg->pulseaudio = parse_bool(val);
+    } else if (strcmp(key, "enable_termux_va") == 0) {
+      cfg->termux_va = parse_bool(val);
     } else if (strcmp(key, "enable_anland") == 0) {
       cfg->anland = parse_bool(val);
     } else if (strcmp(key, "selinux_permissive") == 0) {

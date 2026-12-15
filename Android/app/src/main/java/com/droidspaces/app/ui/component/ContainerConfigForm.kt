@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.GppMaybe
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.PowerSettingsNew
@@ -259,6 +260,19 @@ fun ContainerConfigForm(
             checked = state.enablePulseaudio,
             enabled = termux,
             onCheckedChange = { clearFocus(); onStateChange(state.copy(enablePulseaudio = it)) }
+        )
+        GroupDivider()
+        SwitchItem(
+            icon = Icons.Default.Movie,
+            title = context.getString(R.string.enable_termux_va),
+            summary = when {
+                !termux -> context.getString(R.string.termux_not_installed)
+                !ok("termux_va") -> context.getString(R.string.termux_va_not_installed)
+                else -> context.getString(R.string.enable_termux_va_description)
+            },
+            checked = state.enableTermuxVa,
+            enabled = termux && ok("termux_va"),
+            onCheckedChange = { clearFocus(); onStateChange(state.copy(enableTermuxVa = it)) }
         )
     }
 

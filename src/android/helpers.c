@@ -67,6 +67,10 @@ void ds_android_helpers_sync(struct ds_config *cfg) {
     ds_pulse_daemon_start(cfg);
   else
     ds_pulse_daemon_stop(cfg);
+  if (cfg->termux_va)
+    ds_termuxva_daemon_start(cfg);
+  else
+    ds_termuxva_daemon_stop(cfg);
   /* The broker's socket path is generated here and recorded in the Pids dir,
    * never in container.config, so a reboot finds it through the record. */
   if (cfg->anland)

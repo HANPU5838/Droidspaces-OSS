@@ -106,6 +106,7 @@ struct ds_config {
   int virgl;               /* --virgl (Android only) */
   char *virgl_extra_flags; /* --virgl-flags "..." (heap, NULL if unset) */
   int pulseaudio;          /* --pulse-audio (Android only) */
+  int termux_va;           /* --termux-va (Android only) */
   int anland;              /* --anland: embed anland display daemon (Android) */
   int volatile_mode;       /* --volatile */
   int disable_ipv6;        /* --disable-ipv6 */
@@ -131,6 +132,7 @@ struct ds_config {
   pid_t x11_pid;               /* PID of the Termux-X11 server process */
   pid_t virgl_pid;             /* PID of the VirGL server process */
   pid_t pulse_pid;             /* PID of the PulseAudio daemon process */
+  pid_t termux_va_pid;         /* PID of the Termux:VA daemon process */
   pid_t anland_pid;            /* PID of the anland display daemon process */
   char anland_sock[108]; /* host socket of the anland daemon, sun_path size */
   int is_img_mount;      /* 1 if rootfs was loop-mounted from .img */

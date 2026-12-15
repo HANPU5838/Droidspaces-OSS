@@ -98,6 +98,10 @@ keywords: droidspaces, settings, features, network, mode, hardware, access, gpu,
 
 `--pulse-audio`，键 `enable_pulseaudio`。仅限 Android。在 Termux 中启动 PulseAudio 服务，把它的 socket 挂载进容器并设置 `PULSE_SERVER`，让容器内任何播放声音的程序都从手机扬声器出声。
 
+### 配置 Termux:VA
+
+`--termux-va`，键 `enable_termux_va`。仅限 Android。在 Termux 中启动 Termux:VA 服务，把它的 socket 目录挂载到容器内的 `/tmp/termux-va`，并设置 libva 驱动与桥接变量，让视频编解码使用手机的硬件编解码器。
+
 ## 资源限制
 
 `--memory=SIZE`、`--cpus=COUNT` 和 `--pids-limit=N`，键分别为 `memory_limit`、`cpu_quota`（配合 `cpu_period`）和 `pids_limit`。默认关闭；容器共享设备的全部资源。

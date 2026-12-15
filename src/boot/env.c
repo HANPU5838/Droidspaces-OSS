@@ -98,6 +98,16 @@ void ds_env_boot_setup(struct ds_config *cfg) {
     setenv("GALLIUM_DRIVER", "virpipe", 1);
   if (is_android() && cfg->pulseaudio)
     setenv("PULSE_SERVER", "unix:" DS_PULSE_SOCKET, 1);
+  if (is_android() && cfg->termux_va) {
+    setenv("LIBVA_DRIVER_NAME", "termuxva", 0);
+    setenv("TERMUX_VA_BRIDGE", "1", 0);
+    setenv("TERMUX_VA_GPU_BACKEND",
+           (ds_gpu_is_adreno() && (cfg->hw_access || cfg->gpu_mode)) ? "kgsl"
+                                                                      : "sw",
+           0);
+    if (cfg->x11)
+      setenv("TERMUX_VA_X11_DRI3", "1", 0);
+  }
 }
 
 void ds_env_save(const char *path, struct ds_config *cfg) {
@@ -141,6 +151,19 @@ void ds_env_save(const char *path, struct ds_config *cfg) {
     fprintf(f, "export GALLIUM_DRIVER='virpipe'\n");
   if (is_android() && cfg->pulseaudio)
     fprintf(f, "export PULSE_SERVER='unix:" DS_PULSE_SOCKET "'\n");
+  if (is_android() && cfg->termux_va) {
+    if (!cfg_env_has(cfg, "LIBVA_DRIVER_NAME"))
+      fprintf(f, "export LIBVA_DRIVER_NAME='termuxva'\n");
+    if (!cfg_env_has(cfg, "TERMUX_VA_BRIDGE"))
+      fprintf(f, "export TERMUX_VA_BRIDGE='1'\n");
+    if (!cfg_env_has(cfg, "TERMUX_VA_GPU_BACKEND"))
+      fprintf(f, "export TERMUX_VA_GPU_BACKEND='%s'\n",
+              (ds_gpu_is_adreno() && (cfg->hw_access || cfg->gpu_mode))
+                  ? "kgsl"
+                  : "sw");
+    if (cfg->x11 && !cfg_env_has(cfg, "TERMUX_VA_X11_DRI3"))
+      fprintf(f, "export TERMUX_VA_X11_DRI3='1'\n");
+  }
   if (ds_mount_api_shim_wanted(cfg))
     fprintf(f, "export LIBMOUNT_FORCE_MOUNT2='always'\n");
 

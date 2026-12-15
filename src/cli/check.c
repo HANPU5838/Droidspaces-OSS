@@ -332,6 +332,9 @@ int check_requirements_detailed(int json_output) {
                  access("/dev/fuse", F_OK) == 0 ||
                      grep_file("/proc/filesystems", "fuse"),
                  "OPT");
+  print_ds_check("termux_va", "Termux:VA hardware video",
+                 "Install Termux:VA for hardware video encode and decode",
+                 access(TX11_PREFIX "/bin/termux-va", X_OK) == 0, "OPT");
   print_ds_check("tun", "TUN/TAP support", "Virtual network device support",
                  access("/dev/net/tun", F_OK) == 0, "OPT");
   print_ds_check("overlayfs", "OverlayFS support",

@@ -93,7 +93,9 @@ void print_usage(void) {
       "(Android)\n"
       "      --virgl               Configure VirGL 3D acceleration support\n"
       "      --pulse-audio         Configure PulseAudio sound server "
-      "support\n\n");
+      "support\n"
+      "      --termux-va           Configure Termux:VA hardware video "
+      "support (Android)\n\n");
 
   printf(C_BOLD "Options (Resource Limits):" C_RESET "\n"
                 "      --memory=LIMIT        Memory limit (e.g. 512M, 2G)\n"

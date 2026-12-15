@@ -41,6 +41,11 @@
 #define TX11_PACTL_BIN TX11_PREFIX "/bin/pactl"
 #define TX11_PULSE_DEFAULT_SINK "AAudio_sink"
 
+/* Termux:VA paths (Android only) */
+#define DS_TERMUX_VA_DIR "/tmp/termux-va"
+#define TX11_TERMUX_VA_SOCK TX11_PREFIX "/tmp/termux-va/termux-va.sock"
+#define TX11_TERMUX_VA_BIN TX11_PREFIX "/bin/termux-va"
+
 /* android.c */
 void android_optimizations(int enable);
 void android_remount_data_suid(void);
@@ -62,6 +67,10 @@ void ds_android_helpers_sync(struct ds_config *cfg);
 /* pulseaudio.c */
 void ds_pulse_daemon_stop(struct ds_config *cfg);
 int ds_setup_pulse_socket(struct ds_config *cfg);
+
+/* termuxva.c */
+void ds_termuxva_daemon_stop(struct ds_config *cfg);
+int ds_setup_termuxva_socket(struct ds_config *cfg);
 
 /* socket.c */
 int ds_bind_mount_socket(const char *src, const char *dst, uid_t uid,

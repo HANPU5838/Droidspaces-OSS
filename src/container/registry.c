@@ -332,6 +332,9 @@ int check_virgl_needs(void) {
 int check_pulse_needs(void) {
   return ds_feature_needs(offsetof(struct ds_config, pulseaudio));
 }
+int check_termux_va_needs(void) {
+  return ds_feature_needs(offsetof(struct ds_config, termux_va));
+}
 
 /* PID file helpers */
 

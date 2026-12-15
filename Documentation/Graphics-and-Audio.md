@@ -63,6 +63,12 @@ Turn on **Configure PulseAudio** and start the container. Droidspaces starts a P
 
 Whether sound works at all depends on the phone: the Android version, the vendor's audio HAL and the Termux PulseAudio build. On Samsung One UI 6.1 and newer, Droidspaces preloads a library the audio module needs; nothing to do on your side.
 
+## Hardware video (Termux:VA)
+
+Turn on **Configure Termux:VA** and start the container. Droidspaces starts the Termux:VA daemon in Termux (install the `termux-va` package from the [Termux:VA releases](https://github.com/lfdevs/termux-va/releases) there first), bridges its socket directory into the container at `/tmp/termux-va` and sets the libva and bridge variables in the container environment. On an Adreno host with GPU access the GPU backend is `kgsl`, otherwise `sw`.
+
+`vainfo` inside the container should list the hardware profiles after the container starts. Some clients (FFmpeg with `-vaapi_device`, Chromium, Firefox) still need `LD_PRELOAD=/usr/lib/aarch64-linux-gnu/libtva_drm_shim_wayland.so` in front of the command; see the [Termux:VA user guide](https://github.com/lfdevs/termux-va/blob/main/doc/user-guide.md) for the exact commands.
+
 ## A desktop that starts at boot
 
 Droidspaces waits for the X server's socket and mounts it into the container at `/tmp/.X11-unix/X5` before the container's init starts, so a systemd unit can start a desktop without racing it. The official XFCE images ship such a unit; the same pattern works for any desktop.

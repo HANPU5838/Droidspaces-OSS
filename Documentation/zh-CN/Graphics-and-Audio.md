@@ -63,6 +63,12 @@ Turnip 是 Mesa 面向 Adreno 的开源 Vulkan 驱动。容器直接与 GPU 通�
 
 声音能否工作完全取决于手机：Android 版本、厂商的音频 HAL 以及 Termux 的 PulseAudio 构建。在三星 One UI 6.1 及更新版本上，Droidspaces 会预加载音频模块所需的库；你这边无需操作。
 
+## 视频硬件编解码（Termux:VA）
+
+打开 **配置 Termux:VA** 并启动容器。Droidspaces 会在 Termux 中启动 Termux:VA 服务（请先在 Termux 中从 [Termux:VA releases](https://github.com/lfdevs/termux-va/releases) 安装 `termux-va` 包），把它的 socket 目录挂载到容器内的 `/tmp/termux-va`，并在容器环境中设置 libva 与桥接变量。Adreno 设备且开启 GPU 访问时，GPU 后端为 `kgsl`，否则为 `sw`。
+
+容器启动后在容器内执行 `vainfo`，应当能看到硬件编解码档位。部分客户端（带 `-vaapi_device` 的 FFmpeg、Chromium、Firefox）仍需要在命令前加 `LD_PRELOAD=/usr/lib/aarch64-linux-gnu/libtva_drm_shim_wayland.so`，具体命令见 [Termux:VA 用户指南](https://github.com/lfdevs/termux-va/blob/main/doc/user-guide.md)。
+
 ## 开机自启的桌面
 
 Droidspaces 会确保 X 服务的 socket `/tmp/.X11-unix/X5` 在容器的 init 到达 `graphical.target` 之前存在，因此 systemd 单元可以在不产生竞争的情况下启动桌面。官方 XFCE 镜像自带这样一个单元；同样的模式适用于任何桌面。

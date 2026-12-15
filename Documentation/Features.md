@@ -113,6 +113,10 @@ Known GPU families: Mesa DRI render nodes on Intel, AMD and most ARM SoCs, Qualc
 
 `--pulse-audio`, key `enable_pulseaudio`. Android only. Starts a PulseAudio server in Termux, mounts its socket into the container and sets `PULSE_SERVER`, so anything that plays sound in the container comes out of the phone's speaker.
 
+### Configure Termux:VA
+
+`--termux-va`, key `enable_termux_va`. Android only. Starts the Termux:VA daemon in Termux, mounts its socket directory into the container at `/tmp/termux-va` and sets the libva driver and bridge variables, so video decoders and encoders can use the phone's hardware codecs.
+
 ## Resource limits
 
 `--memory=SIZE`, `--cpus=COUNT`, `--cpuset-cpus=LIST` and `--pids-limit=N`, keys `memory_limit`, `cpu_quota` with `cpu_period`, `cpuset_cpus`, and `pids_limit`. Off by default; a container shares everything the device has.

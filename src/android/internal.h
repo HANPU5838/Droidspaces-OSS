@@ -22,6 +22,9 @@ int wait_for_socket_or_death(pid_t pid, const char *path, int timeout_ms,
 /* pulseaudio.c */
 int ds_pulse_daemon_start(struct ds_config *cfg);
 
+/* termuxva.c */
+int ds_termuxva_daemon_start(struct ds_config *cfg);
+
 /* socket.c */
 /* Bridge a Termux host socket (DS_TERMUX_TMP_OLDROOT/<leaf>) into the container
  * at dst (owned by the host socket's uid), then export env_key=env_val.
@@ -29,6 +32,7 @@ int ds_pulse_daemon_start(struct ds_config *cfg);
 int ds_bridge_termux_socket(const char *leaf, const char *dst,
                             const char *env_key, const char *env_val,
                             const char *label);
+int ds_bridge_termux_dir(const char *leaf, const char *dst, const char *label);
 
 /* spawn.c */
 pid_t ds_global_daemon_reuse(int (*check_fn)(void), const char *pidfile,

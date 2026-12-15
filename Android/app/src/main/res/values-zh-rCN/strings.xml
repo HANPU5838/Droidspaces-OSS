@@ -410,8 +410,12 @@
     <string name="read_only">只读</string>
     <string name="virgl_option">VirGL</string>
     <string name="pulseaudio_option">PulseAudio</string>
+    <string name="termux_va_option">Termux:VA</string>
     <string name="enable_pulseaudio">配置 PulseAudio</string>
     <string name="enable_pulseaudio_description">通过 PulseAudio 启用音频支持</string>
+    <string name="enable_termux_va">配置 Termux:VA</string>
+    <string name="enable_termux_va_description">通过 Termux:VA 启用视频硬件编解码</string>
+    <string name="termux_va_not_installed">请先在 Termux 中安装 Termux:VA</string>
     <string name="tx11_extra_flags_label">Termux:X11 额外参数</string>
     <string name="tx11_extra_flags_placeholder">例如：-dpi 160 -force-sysvshm</string>
     <string name="enable_virgl">配置 VirGL 3D 加速功能</string>

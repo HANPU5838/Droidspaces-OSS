@@ -168,6 +168,7 @@
     <string name="x11_option">X11</string>
     <string name="virgl_option">VirGL</string>
     <string name="pulseaudio_option">PulseAudio</string>
+    <string name="termux_va_option">Termux:VA</string>
     <string name="selinux_permissive_option">SELinux Permissive</string>
     <string name="volatile_option">Volatile</string>
     <string name="cgroup_v1_option">Cgroup V1</string>
@@ -221,6 +222,9 @@
     <string name="termux_x11_description">Enable X11 socket mounting for Termux:X11</string>
     <string name="enable_pulseaudio">Configure PulseAudio</string>
     <string name="enable_pulseaudio_description">Enable audio support via PulseAudio</string>
+    <string name="enable_termux_va">Configure Termux:VA</string>
+    <string name="enable_termux_va_description">Enable hardware video encoding and decoding via Termux:VA</string>
+    <string name="termux_va_not_installed">Install Termux:VA in Termux first</string>
     <string name="tx11_extra_flags_label">Termux:X11 Extra Flags</string>
     <string name="tx11_extra_flags_placeholder">e.g. -dpi 160 -force-sysvshm</string>
     <string name="enable_virgl">Configure VirGL 3D Acceleration</string>

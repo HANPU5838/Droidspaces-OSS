@@ -195,6 +195,7 @@ fun ContainerCard(
                     if (container.enableAnland) add(context.getString(R.string.anland_option))
                     if (container.enableVirgl) add(context.getString(R.string.virgl_option))
                     if (container.enablePulseaudio) add(context.getString(R.string.pulseaudio_option))
+                    if (container.enableTermuxVa) add(context.getString(R.string.termux_va_option))
                     if (container.selinuxPermissive) add(context.getString(R.string.selinux_permissive_option))
                     if (container.allowSandboxing) add(context.getString(R.string.userns_option))
                     if (container.volatileMode) add(context.getString(R.string.volatile_option))

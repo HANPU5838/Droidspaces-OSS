@@ -59,3 +59,27 @@ int ds_bridge_termux_socket(const char *leaf, const char *dst,
   setenv(env_key, env_val, 1);
   return 0;
 }
+
+int ds_bridge_termux_dir(const char *leaf, const char *dst, const char *label) {
+  char src[PATH_MAX];
+  snprintf(src, sizeof(src), "%s/%s", DS_TERMUX_TMP_OLDROOT, leaf);
+
+  struct stat st;
+  if (stat(src, &st) != 0 || !S_ISDIR(st.st_mode)) {
+    ds_warn("%s: directory not found at %s - skipping bridge", label, src);
+    return 0;
+  }
+
+  if (mkdir_p(dst, 0777) < 0) {
+    ds_warn("[%s] failed to create %s: %s", label, dst, strerror(errno));
+    return -1;
+  }
+
+  if (mount(src, dst, NULL, MS_BIND, NULL) != 0) {
+    ds_warn("[%s] failed to bind-mount directory: %s", label, strerror(errno));
+    return -1;
+  }
+
+  ds_log("%s: directory bind-mounted into container", label);
+  return 0;
+}

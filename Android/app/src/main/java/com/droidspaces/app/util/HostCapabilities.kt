@@ -63,6 +63,7 @@ data class HostCapabilities(
             enableTermuxX11 = s.enableTermuxX11 && !anland && has("termux") && has("termux_x11"),
             enableVirgl = s.enableVirgl && has("termux") && !isAdreno,
             enablePulseaudio = s.enablePulseaudio && has("termux"),
+            enableTermuxVa = s.enableTermuxVa && has("termux") && has("termux_va"),
             disableIPv6 = s.disableIPv6 || (mode == "nat" && !has("ipv6_nat"))
         )
     }

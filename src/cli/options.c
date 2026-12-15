@@ -153,6 +153,7 @@ const struct option long_options[] = {
     {"virgl", no_argument, 0, 270},
     {"virgl-flags", required_argument, 0, 272},
     {"pulse-audio", no_argument, 0, 273},
+    {"termux-va", no_argument, 0, 286},
     {"anland", no_argument, 0, 283},
     {"gateway", required_argument, 0, 274},
     {"gateway-container", required_argument, 0, 274},
@@ -393,6 +394,9 @@ int ds_apply_cli_overrides(int argc, char **argv, struct ds_config *cfg,
       break;
     case 273:
       cfg->pulseaudio = 1;
+      break;
+    case 286:
+      cfg->termux_va = 1;
       break;
     case 283:
       cfg->anland = 1;

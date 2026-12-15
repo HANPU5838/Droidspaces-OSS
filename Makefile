@@ -147,6 +147,7 @@ SRCS = $(SRC_DIR)/main.c \
        $(SRC_DIR)/android/x11.c \
        $(SRC_DIR)/android/virgl.c \
        $(SRC_DIR)/android/pulseaudio.c \
+       $(SRC_DIR)/android/termuxva.c \
        $(SRC_DIR)/android/anland/anland.c \
        $(SRC_DIR)/android/anland/display_daemon.c
 
