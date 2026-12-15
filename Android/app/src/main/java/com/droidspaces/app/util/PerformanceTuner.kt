@@ -1,6 +1,10 @@
 package com.droidspaces.app.util
 
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.os.Build
 import com.topjohnwu.superuser.Shell
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -52,13 +56,79 @@ enum class GpuPreset(val fraction: Double) {
 
 object PerformanceTuner {
     const val THERMAL_LIMIT_C = 78
+    /** How long an applied profile stays active before the defaults come back. */
+    const val AUTO_RESTORE_MS = 5 * 60 * 1000L
+    const val ACTION_AUTO_RESTORE = "com.droidspaces.app.action.PERF_AUTO_RESTORE"
     private const val SNAPSHOT_FILE = "perf_snapshot.json"
     private const val DIRTY_FILE = "perf_dirty.flag"
+    private const val PREFS = "perf_state"
+    private const val KEY_AUTO_RESTORE_AT = "auto_restore_at"
+    private const val REQUEST_CODE_AUTO_RESTORE = 4242
     private const val CPUFREQ_ROOT = "/sys/devices/system/cpu/cpufreq"
     private const val KGSL_ROOT = "/sys/class/kgsl/kgsl-3d0"
 
     private fun snapshotFile(context: Context) = File(context.filesDir, SNAPSHOT_FILE)
     private fun dirtyFile(context: Context) = File(context.filesDir, DIRTY_FILE)
+    private fun prefs(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private fun autoRestorePendingIntent(context: Context): PendingIntent {
+        val intent = Intent(context, PerformanceAutoRestoreReceiver::class.java)
+            .setAction(ACTION_AUTO_RESTORE)
+        return PendingIntent.getBroadcast(
+            context,
+            REQUEST_CODE_AUTO_RESTORE,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun armAutoRestoreAlarm(context: Context, triggerAt: Long) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val pendingIntent = autoRestorePendingIntent(context)
+        when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                !alarmManager.canScheduleExactAlarms() ->
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ->
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+            else -> alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+        }
+    }
+
+    private fun cancelAutoRestoreAlarm(context: Context) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        alarmManager.cancel(autoRestorePendingIntent(context))
+    }
+
+    /** Milliseconds until the profile restores itself; 0 when nothing is pending. */
+    fun autoRestoreRemainingMs(context: Context): Long {
+        val at = prefs(context).getLong(KEY_AUTO_RESTORE_AT, 0L)
+        if (at <= 0L) return 0L
+        return (at - System.currentTimeMillis()).coerceAtLeast(0L)
+    }
+
+    fun isAutoRestoreDue(context: Context): Boolean {
+        if (!isDirty(context)) return false
+        val at = prefs(context).getLong(KEY_AUTO_RESTORE_AT, 0L)
+        return at > 0L && System.currentTimeMillis() >= at
+    }
+
+    /**
+     * (Re)starts the auto-restore timer after a profile has been applied. The
+     * in-process monitor in DroidspacesApplication restores at the exact time;
+     * the alarm is the backstop in case the process is killed first.
+     */
+    fun markApplied(context: Context) {
+        val triggerAt = System.currentTimeMillis() + AUTO_RESTORE_MS
+        prefs(context).edit().putLong(KEY_AUTO_RESTORE_AT, triggerAt).apply()
+        armAutoRestoreAlarm(context, triggerAt)
+    }
+
+    suspend fun restoreIfDue(context: Context): Boolean {
+        if (!isAutoRestoreDue(context)) return false
+        return restoreFromSnapshot(context)
+    }
 
     private suspend fun exec(vararg commands: String): Shell.Result =
         withContext(Dispatchers.IO) { Shell.cmd(*commands).exec() }
@@ -264,5 +334,7 @@ object PerformanceTuner {
     fun clear(context: Context) {
         snapshotFile(context).delete()
         dirtyFile(context).delete()
+        prefs(context).edit().remove(KEY_AUTO_RESTORE_AT).apply()
+        cancelAutoRestoreAlarm(context)
     }
 }

@@ -54,5 +54,16 @@ class DroidspacesApplication : Application() {
                 }
             }
         }
+
+        // 自动恢复计时：应用性能限制后 5 分钟自动还原，避免设备一直被锁在某个档位。
+        // 进程内每秒检查一次，AlarmManager（markApplied）在进程被杀时兜底。
+        applicationScope.launch {
+            while (true) {
+                delay(1_000)
+                if (PerformanceTuner.isAutoRestoreDue(this@DroidspacesApplication)) {
+                    PerformanceTuner.restoreFromSnapshot(this@DroidspacesApplication)
+                }
+            }
+        }
     }
 }
