@@ -24,6 +24,19 @@ static int cfg_env_has(struct ds_config *cfg, const char *key) {
   return 0;
 }
 
+static const char *termux_va_shim_path(void) {
+  static const char *const candidates[] = {
+      "/usr/lib/aarch64-linux-gnu/libtva_drm_shim_wayland.so",
+      "/usr/lib64/libtva_drm_shim_wayland.so",
+      "/usr/lib/libtva_drm_shim_wayland.so",
+      NULL,
+  };
+  for (int i = 0; candidates[i]; i++)
+    if (access(candidates[i], R_OK) == 0)
+      return candidates[i];
+  return NULL;
+}
+
 void load_etc_environment(void) {
   FILE *envf = fopen("/etc/environment", "re");
   if (!envf)
@@ -107,6 +120,12 @@ void ds_env_boot_setup(struct ds_config *cfg) {
            0);
     if (cfg->x11)
       setenv("TERMUX_VA_X11_DRI3", "1", 0);
+    const char *shim = termux_va_shim_path();
+    if (shim)
+      setenv("LD_PRELOAD", shim, 0);
+    if (ds_gpu_is_adreno() && (cfg->hw_access || cfg->gpu_mode))
+      setenv("MOZ_DRM_DEVICE", "/dev/kgsl-3d0", 0);
+    setenv("MOZ_FAKE_NO_SANDBOX", "1", 0);
   }
 }
 
@@ -163,6 +182,14 @@ void ds_env_save(const char *path, struct ds_config *cfg) {
                   : "sw");
     if (cfg->x11 && !cfg_env_has(cfg, "TERMUX_VA_X11_DRI3"))
       fprintf(f, "export TERMUX_VA_X11_DRI3='1'\n");
+    const char *shim = termux_va_shim_path();
+    if (shim && !cfg_env_has(cfg, "LD_PRELOAD"))
+      fprintf(f, "export LD_PRELOAD='%s'\n", shim);
+    if (ds_gpu_is_adreno() && (cfg->hw_access || cfg->gpu_mode) &&
+        !cfg_env_has(cfg, "MOZ_DRM_DEVICE"))
+      fprintf(f, "export MOZ_DRM_DEVICE='/dev/kgsl-3d0'\n");
+    if (!cfg_env_has(cfg, "MOZ_FAKE_NO_SANDBOX"))
+      fprintf(f, "export MOZ_FAKE_NO_SANDBOX='1'\n");
   }
   if (ds_mount_api_shim_wanted(cfg))
     fprintf(f, "export LIBMOUNT_FORCE_MOUNT2='always'\n");

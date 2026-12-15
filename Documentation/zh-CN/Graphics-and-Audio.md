@@ -67,7 +67,7 @@ Turnip 是 Mesa 面向 Adreno 的开源 Vulkan 驱动。容器直接与 GPU 通�
 
 打开 **配置 Termux:VA** 并启动容器。Droidspaces 会在 Termux 中启动 Termux:VA 服务（请先在 Termux 中从 [Termux:VA releases](https://github.com/lfdevs/termux-va/releases) 安装 `termux-va` 包），把它的 socket 目录挂载到容器内的 `/tmp/termux-va`，并在容器环境中设置 libva 与桥接变量。Adreno 设备且开启 GPU 访问时，GPU 后端为 `kgsl`，否则为 `sw`。
 
-容器启动后在容器内执行 `vainfo`，应当能看到硬件编解码档位。部分客户端（带 `-vaapi_device` 的 FFmpeg、Chromium、Firefox）仍需要在命令前加 `LD_PRELOAD=/usr/lib/aarch64-linux-gnu/libtva_drm_shim_wayland.so`，具体命令见 [Termux:VA 用户指南](https://github.com/lfdevs/termux-va/blob/main/doc/user-guide.md)。
+容器启动后在容器内执行 `vainfo`，应当能看到硬件编解码档位。Droidspaces 还会在容器内存在 Termux:VA DRM shim 时自动设置 `LD_PRELOAD`，并为 Firefox 设置 `MOZ_DRM_DEVICE=/dev/kgsl-3d0` 和 `MOZ_FAKE_NO_SANDBOX=1`；Firefox 自身的硬件视频与 GPU 偏好项仍需启用，Chromium 需要对应命令行参数，具体见 [Termux:VA 用户指南](https://github.com/lfdevs/termux-va/blob/main/doc/user-guide.md)。
 
 ## 开机自启的桌面
 

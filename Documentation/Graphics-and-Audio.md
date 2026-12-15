@@ -67,7 +67,7 @@ Whether sound works at all depends on the phone: the Android version, the vendor
 
 Turn on **Configure Termux:VA** and start the container. Droidspaces starts the Termux:VA daemon in Termux (install the `termux-va` package from the [Termux:VA releases](https://github.com/lfdevs/termux-va/releases) there first), bridges its socket directory into the container at `/tmp/termux-va` and sets the libva and bridge variables in the container environment. On an Adreno host with GPU access the GPU backend is `kgsl`, otherwise `sw`.
 
-`vainfo` inside the container should list the hardware profiles after the container starts. Some clients (FFmpeg with `-vaapi_device`, Chromium, Firefox) still need `LD_PRELOAD=/usr/lib/aarch64-linux-gnu/libtva_drm_shim_wayland.so` in front of the command; see the [Termux:VA user guide](https://github.com/lfdevs/termux-va/blob/main/doc/user-guide.md) for the exact commands.
+`vainfo` inside the container should list the hardware profiles after the container starts. Droidspaces also sets `LD_PRELOAD` to the Termux:VA DRM shim when it is present in the container, plus `MOZ_DRM_DEVICE=/dev/kgsl-3d0` and `MOZ_FAKE_NO_SANDBOX=1` for Firefox; Firefox's own hardware video and GPU preferences still need to be enabled, and Chromium needs its command line flags. See the [Termux:VA user guide](https://github.com/lfdevs/termux-va/blob/main/doc/user-guide.md) for the exact flags.
 
 ## A desktop that starts at boot
 
