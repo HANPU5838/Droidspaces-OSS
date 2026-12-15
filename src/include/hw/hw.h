@@ -10,6 +10,8 @@
 
 /* gpu.c */
 void mirror_gpu_nodes(const char *dev_path, const char *staging);
+int ds_gpu_is_adreno(void);
+int ds_gpu_is_mali(void);
 
 /* hardware.c */
 int setup_hardware_access(struct ds_config *cfg);

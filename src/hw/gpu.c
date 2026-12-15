@@ -304,4 +304,17 @@ void mirror_gpu_nodes(const char *dev_path, const char *staging) {
 
   for (int i = 0; gpu_static_devices[i] != NULL; i++)
     mirror_gpu_node(gpu_static_devices[i], dev_path, staging);
+
+  if (staging)
+    mirror_gpu_node("/dev/dri/card0", dev_path, staging);
+}
+
+int ds_gpu_is_adreno(void) {
+  return access("/dev/kgsl-3d0", F_OK) == 0 ||
+         access("/sys/class/kgsl/kgsl-3d0", F_OK) == 0;
+}
+
+int ds_gpu_is_mali(void) {
+  return access("/dev/mali0", F_OK) == 0 ||
+         access("/sys/class/misc/mali0", F_OK) == 0;
 }

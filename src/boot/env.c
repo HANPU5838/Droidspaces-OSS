@@ -17,6 +17,13 @@ static void set_container_defaults(const char *term) {
   setenv("container", "droidspaces", 1);
 }
 
+static int cfg_env_has(struct ds_config *cfg, const char *key) {
+  for (int i = 0; i < cfg->env_var_count; i++)
+    if (strcmp(cfg->env_vars[i].key, key) == 0)
+      return 1;
+  return 0;
+}
+
 void load_etc_environment(void) {
   FILE *envf = fopen("/etc/environment", "re");
   if (!envf)
@@ -71,6 +78,12 @@ void ds_env_boot_setup(struct ds_config *cfg) {
   /* Standard Linux LANG default */
   setenv("LANG", "en_US.UTF-8", 0);
 
+  if (is_android() && ds_gpu_is_adreno() &&
+      (cfg->hw_access || cfg->gpu_mode)) {
+    setenv("MESA_LOADER_DRIVER_OVERRIDE", "kgsl", 0);
+    setenv("TU_DEBUG", "noconform", 0);
+  }
+
   /* User-defined variables - applied LAST so they override our defaults above
    */
   for (int i = 0; i < cfg->env_var_count; i++) {
@@ -81,7 +94,7 @@ void ds_env_boot_setup(struct ds_config *cfg) {
    * and sourced by /etc/profile.d/droidspaces_env.sh) */
   if (is_android() && cfg->x11)
     setenv("DISPLAY", TX11_DISPLAY_STR, 1);
-  if (is_android() && cfg->virgl)
+  if (is_android() && cfg->virgl && !ds_gpu_is_adreno())
     setenv("GALLIUM_DRIVER", "virpipe", 1);
   if (is_android() && cfg->pulseaudio)
     setenv("PULSE_SERVER", "unix:" DS_PULSE_SOCKET, 1);
@@ -113,10 +126,18 @@ void ds_env_save(const char *path, struct ds_config *cfg) {
     fprintf(f, "'\n");
   }
 
+  if (is_android() && ds_gpu_is_adreno() &&
+      (cfg->hw_access || cfg->gpu_mode)) {
+    if (!cfg_env_has(cfg, "MESA_LOADER_DRIVER_OVERRIDE"))
+      fprintf(f, "export MESA_LOADER_DRIVER_OVERRIDE='kgsl'\n");
+    if (!cfg_env_has(cfg, "TU_DEBUG"))
+      fprintf(f, "export TU_DEBUG='noconform'\n");
+  }
+
   /* Write DISPLAY for Termux-X11 containers so /etc/profile.d picks it up */
   if (is_android() && cfg->x11)
     fprintf(f, "export DISPLAY='" TX11_DISPLAY_STR "'\n");
-  if (is_android() && cfg->virgl)
+  if (is_android() && cfg->virgl && !ds_gpu_is_adreno())
     fprintf(f, "export GALLIUM_DRIVER='virpipe'\n");
   if (is_android() && cfg->pulseaudio)
     fprintf(f, "export PULSE_SERVER='unix:" DS_PULSE_SOCKET "'\n");

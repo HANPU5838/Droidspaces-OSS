@@ -91,7 +91,7 @@ static pid_t spawn_virgl(const char *extra_flags) {
 /* public API */
 
 int ds_virgl_daemon_start(struct ds_config *cfg) {
-  if (!cfg || !cfg->virgl || !is_android())
+  if (!cfg || !cfg->virgl || !is_android() || ds_gpu_is_adreno())
     return -1;
   if (getuid() != 0) {
     ds_error("VirGL: not running as root");
@@ -138,7 +138,7 @@ void ds_virgl_daemon_stop(struct ds_config *cfg) {
 /* socket bridge */
 
 int ds_setup_virgl_socket(struct ds_config *cfg) {
-  if (!is_android() || !cfg->virgl)
+  if (!is_android() || !cfg->virgl || ds_gpu_is_adreno())
     return 0;
 
   /* Post-pivot_root: the host socket lives under DS_TERMUX_TMP_OLDROOT.  Bridge

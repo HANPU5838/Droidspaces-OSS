@@ -53,7 +53,7 @@ void ds_android_helpers_sync(struct ds_config *cfg) {
   } else {
     ds_x11_daemon_stop(cfg);
   }
-  if (cfg->virgl) {
+  if (cfg->virgl && !ds_gpu_is_adreno()) {
     /* The server runs as root and binds 0755 under our umask, but non-root
      * guest users and Termux must connect, which needs write permission. */
     if (ds_virgl_daemon_start(cfg) == 0 &&
