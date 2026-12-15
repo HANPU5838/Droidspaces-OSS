@@ -293,6 +293,9 @@ object PerformanceTuner {
     suspend fun restoreAll(cpu: List<CpuPolicy>, gpu: GpuState?): Boolean {
         var success = true
         cpu.forEach { policy ->
+            // Restore the hardware range, never the min/max captured at apply time:
+            // that pair can be a transient boost (min == max) and would leave the
+            // cluster pinned. The snapshot still supplies the governor and GPU levels.
             val script = buildString {
                 append("P=")
                 append(ContainerCommandBuilder.quote("$CPUFREQ_ROOT/${policy.id}"))
@@ -301,8 +304,8 @@ object PerformanceTuner {
                 append(ContainerCommandBuilder.quote(policy.governor))
                 append(" > \$P/scaling_governor 2>/dev/null; ")
                 append("echo ${policy.hwMaxKhz} > \$P/scaling_max_freq 2>/dev/null; ")
-                append("echo ${policy.minKhz} > \$P/scaling_min_freq 2>/dev/null; ")
-                append("echo ${policy.maxKhz} > \$P/scaling_max_freq 2>/dev/null")
+                append("echo ${policy.hwMinKhz} > \$P/scaling_min_freq 2>/dev/null; ")
+                append("echo ${policy.hwMaxKhz} > \$P/scaling_max_freq 2>/dev/null")
             }
             if (!exec(script).isSuccess) success = false
         }
@@ -322,7 +325,7 @@ object PerformanceTuner {
         val cpuNow = readCpu()
         val verified = snapshot.cpu.all { origin ->
             val current = cpuNow.firstOrNull { it.id == origin.id } ?: return@all false
-            current.minKhz == origin.minKhz && current.maxKhz == origin.maxKhz
+            current.minKhz == origin.hwMinKhz && current.maxKhz == origin.hwMaxKhz
         }
         if (restored && verified) {
             clear(context)
