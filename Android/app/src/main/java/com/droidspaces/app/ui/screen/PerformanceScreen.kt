@@ -59,6 +59,28 @@ private enum class CpuPreset(val minFraction: Double, val maxFraction: Double) {
     Max(1.0, 1.0),
 }
 
+private fun presetRange(policy: CpuPolicy, preset: CpuPreset): ClosedFloatingPointRange<Float> {
+    val span = (policy.hwMaxKhz - policy.hwMinKhz).toDouble()
+    val min = policy.hwMinKhz + span * preset.minFraction
+    val max = policy.hwMinKhz + span * preset.maxFraction
+    return min.toFloat()..max.toFloat()
+}
+
+private fun presetSelected(
+    preset: CpuPreset,
+    policies: List<CpuPolicy>,
+    pending: Map<String, ClosedFloatingPointRange<Float>>,
+): Boolean {
+    if (policies.isEmpty()) return false
+    return policies.all { policy ->
+        val want = presetRange(policy, preset)
+        val current = pending[policy.id] ?: (policy.minKhz.toFloat()..policy.maxKhz.toFloat())
+        val span = (policy.hwMaxKhz - policy.hwMinKhz).toFloat().coerceAtLeast(1f)
+        kotlin.math.abs(current.start - want.start) <= span * 0.01f &&
+            kotlin.math.abs(current.endInclusive - want.endInclusive) <= span * 0.01f
+    }
+}
+
 private fun formatKhz(khz: Long): String =
     if (khz >= 1_000_000L) String.format(Locale.US, "%.2f GHz", khz / 1_000_000.0)
     else String.format(Locale.US, "%d MHz", khz / 1000L)
@@ -88,7 +110,7 @@ fun PerformanceScreen(onBack: () -> Unit) {
         reload()
         while (true) {
             temperature = PerformanceTuner.readTemperatureC()
-            val limit = 78
+            val limit = PerformanceTuner.THERMAL_LIMIT_C
             if (PerformanceTuner.isDirty(context) && (temperature ?: 0) >= limit) {
                 val ok = PerformanceTuner.restoreFromSnapshot(context)
                 if (ok) {
@@ -148,13 +170,10 @@ fun PerformanceScreen(onBack: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CpuPreset.values().forEach { preset ->
                     FilterChip(
-                        selected = false,
+                        selected = presetSelected(preset, cpuPolicies, pendingCpu),
                         onClick = {
                             val ranges = cpuPolicies.associate { policy ->
-                                val span = (policy.hwMaxKhz - policy.hwMinKhz).toDouble()
-                                val min = policy.hwMinKhz + span * preset.minFraction
-                                val max = policy.hwMinKhz + span * preset.maxFraction
-                                policy.id to min.toFloat()..max.toFloat()
+                                policy.id to presetRange(policy, preset)
                             }
                             pendingCpu = ranges
                         },
@@ -231,7 +250,9 @@ fun PerformanceScreen(onBack: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
-                val level = pendingGpu ?: gpu.minLevel
+                // 未应用任何档位时 min_pwrlevel != max_pwrlevel，GPU 是自动升降频，
+                // 这时不能拿 minLevel 冒充「当前档位」，否则一打开页面就显示成省电档。
+                val level = pendingGpu ?: gpu.pinnedLevel
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     shape = RoundedCornerShape(20.dp),
@@ -244,12 +265,14 @@ fun PerformanceScreen(onBack: () -> Unit) {
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = context.getString(R.string.perf_gpu_level, level),
+                                text = if (level != null) context.getString(R.string.perf_gpu_level, level)
+                                else context.getString(R.string.perf_gpu_auto),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = formatKhz(gpu.khzForLevel(level)),
+                                text = if (level != null) formatKhz(gpu.khzForLevel(level))
+                                else "${formatKhz(gpu.minKhz)} – ${formatKhz(gpu.maxKhz)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -258,7 +281,7 @@ fun PerformanceScreen(onBack: () -> Unit) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             GpuPreset.values().forEach { preset ->
                                 FilterChip(
-                                    selected = level == gpu.levelForPreset(preset.fraction),
+                                    selected = level != null && level == gpu.levelForPreset(preset.fraction),
                                     onClick = { pendingGpu = gpu.levelForPreset(preset.fraction) },
                                     label = {
                                         Text(
@@ -291,16 +314,22 @@ fun PerformanceScreen(onBack: () -> Unit) {
                                 if (!PerformanceTuner.hasSnapshot(context)) {
                                     PerformanceTuner.saveSnapshot(context, cpuPolicies, gpuState)
                                 }
+                                var ok = true
                                 cpuPolicies.forEach { policy ->
                                     val range = pendingCpu[policy.id]
-                                    PerformanceTuner.applyCpu(
+                                    val written = PerformanceTuner.applyCpu(
                                         policy,
                                         range?.start?.roundToLong() ?: policy.minKhz,
                                         range?.endInclusive?.roundToLong() ?: policy.maxKhz
                                     )
+                                    if (!written) ok = false
                                 }
-                                pendingGpu?.let { PerformanceTuner.applyGpu(it) }
-                            }.isSuccess
+                                pendingGpu?.let { if (!PerformanceTuner.applyGpu(it)) ok = false }
+                                ok
+                            }.getOrDefault(false)
+                            // 应用后回到 sysfs 的真实值，不让旧的待选区继续盖在界面上。
+                            pendingCpu = emptyMap()
+                            pendingGpu = null
                             reload()
                             busy = false
                             Toast.makeText(
@@ -330,7 +359,7 @@ fun PerformanceScreen(onBack: () -> Unit) {
                             ).show()
                         }
                     },
-                    enabled = !busy,
+                    enabled = !busy && loaded && PerformanceTuner.hasSnapshot(context),
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(context.getString(R.string.perf_restore))

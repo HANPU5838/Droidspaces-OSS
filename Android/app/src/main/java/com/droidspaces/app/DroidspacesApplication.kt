@@ -8,6 +8,7 @@ import com.droidspaces.app.util.SystemInfoManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class DroidspacesApplication : Application() {
@@ -40,6 +41,18 @@ class DroidspacesApplication : Application() {
                 }
             }
         }
+
+        // 温度守护不只在“性能调节”页打开时生效：进程活着就每 15 秒查一次，
+        // 超限按快照恢复默认。（进程被回收后守护随之停止，要常驻得改用前台服务。）
+        applicationScope.launch {
+            while (true) {
+                delay(15_000)
+                if (!PerformanceTuner.isDirty(this@DroidspacesApplication)) continue
+                val temperature = PerformanceTuner.readTemperatureC() ?: continue
+                if (temperature >= PerformanceTuner.THERMAL_LIMIT_C) {
+                    PerformanceTuner.restoreFromSnapshot(this@DroidspacesApplication)
+                }
+            }
+        }
     }
 }
-

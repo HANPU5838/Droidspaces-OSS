@@ -692,6 +692,7 @@
     <string name="perf_temperature">温度：%1$s℃</string>
     <string name="perf_cpu_cluster">CPU %1$s</string>
     <string name="perf_gpu_level">GPU 档位 %1$d</string>
+    <string name="perf_gpu_auto">GPU 自动</string>
     <string name="perf_gpu_unavailable">此设备没有可调节的 GPU 档位文件</string>
     <string name="perf_global_note">这些限制作用于整台设备，系统和所有容器共用；不会超频，重启后全部失效。</string>
     <string name="perf_apply">应用</string>

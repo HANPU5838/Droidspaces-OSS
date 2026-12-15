@@ -30,6 +30,8 @@ data class GpuState(
     val currentKhz: Long get() = freqsKhz.getOrElse(minLevel) { 0L }
     val maxKhz: Long get() = freqsKhz.firstOrNull() ?: 0L
     val minKhz: Long get() = freqsKhz.lastOrNull() ?: 0L
+    /** 只有 min_pwrlevel == max_pwrlevel 才说明 GPU 被钉死在某一档，否则它是自动升降频。 */
+    val pinnedLevel: Int? get() = if (minLevel == maxLevel) minLevel else null
     fun levelForPreset(fraction: Double): Int =
         (levels - 1).coerceAtLeast(0).let { top -> (top * fraction).toInt().coerceIn(0, top) }
     fun khzForLevel(level: Int): Long = freqsKhz.getOrElse(level) { 0L }
@@ -49,6 +51,7 @@ enum class GpuPreset(val fraction: Double) {
 }
 
 object PerformanceTuner {
+    const val THERMAL_LIMIT_C = 78
     private const val SNAPSHOT_FILE = "perf_snapshot.json"
     private const val DIRTY_FILE = "perf_dirty.flag"
     private const val CPUFREQ_ROOT = "/sys/devices/system/cpu/cpufreq"
@@ -99,8 +102,11 @@ object PerformanceTuner {
         val levels = parts[0].toIntOrNull() ?: return null
         val minLevel = parts[1].toIntOrNull() ?: return null
         val maxLevel = parts[2].toIntOrNull() ?: 0
-        val freqs = parts[3].split(' ').mapNotNull { it.trim().toLongOrNull() }
-        if (levels <= 0 || freqs.isEmpty()) return null
+        val rawFreqs = parts[3].split(' ').mapNotNull { it.trim().toLongOrNull() }
+        if (levels <= 0 || rawFreqs.isEmpty()) return null
+        // kgsl 的 gpu_available_frequencies 单位是 Hz（如 903000000 = 903 MHz），
+        // 统一换算成 kHz，和 CPU 的 scaling_*_freq 用同一个单位，UI 才能按 MHz/GHz 正确显示。
+        val freqs = if (rawFreqs.max() > 100_000_000L) rawFreqs.map { it / 1000L } else rawFreqs
         return GpuState(
             levels = levels,
             minLevel = minLevel.coerceIn(0, levels - 1),

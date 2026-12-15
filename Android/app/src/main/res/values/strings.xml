@@ -790,6 +790,7 @@
     <string name="perf_temperature">Temperature: %1$s℃</string>
     <string name="perf_cpu_cluster">CPU %1$s</string>
     <string name="perf_gpu_level">GPU level %1$d</string>
+    <string name="perf_gpu_auto">GPU auto</string>
     <string name="perf_gpu_unavailable">This device has no adjustable GPU level file.</string>
     <string name="perf_global_note">These limits apply to the whole device, the system and every container share them. Nothing is overclocked and a reboot clears every value.</string>
     <string name="perf_apply">Apply</string>
