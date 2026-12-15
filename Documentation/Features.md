@@ -107,7 +107,7 @@ Known GPU families: Mesa DRI render nodes on Intel, AMD and most ARM SoCs, Qualc
 
 ### Configure VirGL 3D Acceleration
 
-`--virgl`, key `enable_virgl`. Android only. Starts the VirGL server in Termux alongside Termux:X11 and sets `GALLIUM_DRIVER=virpipe` in the container, so OpenGL programs render on the phone's GPU instead of in software. The right choice on Mali and PowerVR GPUs. On Qualcomm, Turnip inside the container with GPU Access is faster; the [display guide](Graphics-and-Audio.md) compares them.
+`--virgl`, key `enable_virgl`. Android only. Starts the VirGL server in Termux alongside Termux:X11 and sets `GALLIUM_DRIVER=virpipe` in the container, so OpenGL programs render on the phone's GPU instead of in software. The right choice on Mali and PowerVR GPUs. On Qualcomm, Turnip inside the container with GPU Access is faster; the [display guide](Graphics-and-Audio.md) compares them. On an Adreno host Droidspaces skips VirGL and configures Turnip automatically.
 
 ### Configure PulseAudio
 

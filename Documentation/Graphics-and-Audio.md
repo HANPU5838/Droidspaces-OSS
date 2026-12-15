@@ -49,18 +49,11 @@ If VirGL fails to start, put `--angle-vulkan` in the **VirGL Extra Flags** field
 
 ### Turnip
 
-Turnip is Mesa's open source Vulkan driver for Adreno, and with Zink on top it gives OpenGL as well. The container talks to the GPU directly, so it needs the GPU nodes and a Mesa build with Turnip.
+Turnip is Mesa's open source Vulkan driver for Adreno. The container talks to the GPU directly, so it needs the GPU nodes and a Mesa build with Turnip. On an Adreno host Droidspaces detects the GPU and applies the Turnip setup itself, so the VirGL switch is greyed out and ignored and no manual environment variables are needed.
 
-1. Install Mesa with Turnip inside the container, following [Mesa for Android Container](https://github.com/lfdevs/mesa-for-android-container).
-2. In the container's configuration, turn on **GPU Access** and **Configure Termux:X11**, and make sure **Configure VirGL 3D Acceleration** is off.
-3. Add two variables in **Environment Variables** under **Advanced Options**:
-
-   ```
-   MESA_LOADER_DRIVER_OVERRIDE=kgsl
-   TU_DEBUG=noconform
-   ```
-
-4. Start the container. Graphical programs now render on the GPU.
+1. Install Mesa with Turnip inside the container, following [Mesa for Android Container](https://github.com/lfdevs/mesa-for-android-container), with the build that matches the container's distribution so its LLVM dependency is already satisfied.
+2. In the container's configuration, turn on **GPU Access** and **Configure Termux:X11**.
+3. Start the container. Droidspaces sets `MESA_LOADER_DRIVER_OVERRIDE=kgsl` and `TU_DEBUG=noconform` in the container environment, and graphical programs render on the GPU.
 
 A user other than root needs to be in the `droidspaces-gpu` group to open the GPU nodes: `usermod -aG droidspaces-gpu <user>` inside the container.
 

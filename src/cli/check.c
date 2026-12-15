@@ -409,6 +409,14 @@ int check_requirements_detailed(int json_output) {
                  "and by desktop environments",
                  check_ns(CLONE_NEWUSER, "user"), "OPT");
 
+  if (!json_mode) {
+    const char *gpu = ds_gpu_is_adreno()
+                          ? "Adreno (kgsl, Turnip)"
+                          : ds_gpu_is_mali() ? "Mali (VirGL)" : NULL;
+    if (gpu)
+      check_append("  [GPU] %s\n", gpu);
+  }
+
   /* FINAL SUMMARY */
   check_append("\n" C_BOLD "Summary:" C_RESET "\n\n");
   if (missing_must > 0)
@@ -427,6 +435,10 @@ int check_requirements_detailed(int json_output) {
 
   if (json_mode) {
     ds_json_str("version", DS_VERSION, &json_first);
+    ds_json_str("gpu_family",
+                ds_gpu_is_adreno() ? "adreno"
+                                   : ds_gpu_is_mali() ? "mali" : "",
+                &json_first);
     ds_json_int("requirements_met", missing_must == 0, &json_first);
     printf("}\n");
     return 0;

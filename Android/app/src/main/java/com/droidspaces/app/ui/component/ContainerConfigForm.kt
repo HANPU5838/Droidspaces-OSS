@@ -102,6 +102,7 @@ fun ContainerConfigForm(
     val termux = ok("termux")
     val tx11 = termux && ok("termux_x11")
     val anland = ok("anland")
+    val adreno = caps?.isAdreno == true
     val gpu = state.enableHwAccess || state.enableGpuMode
 
     val isSeccompDisabled = privilegedTags(state.privileged).let { "noseccomp" in it || "full" in it }
@@ -240,10 +241,13 @@ fun ContainerConfigForm(
         SwitchItem(
             icon = Icons.Default.Layers,
             title = context.getString(R.string.enable_virgl),
-            summary = if (termux) context.getString(R.string.enable_virgl_description)
-                else context.getString(R.string.termux_not_installed),
-            checked = state.enableVirgl,
-            enabled = termux,
+            summary = when {
+                adreno -> context.getString(R.string.virgl_not_needed_adreno)
+                termux -> context.getString(R.string.enable_virgl_description)
+                else -> context.getString(R.string.termux_not_installed)
+            },
+            checked = state.enableVirgl && !adreno,
+            enabled = termux && !adreno,
             onCheckedChange = { clearFocus(); onStateChange(state.copy(enableVirgl = it)) }
         )
         GroupDivider()

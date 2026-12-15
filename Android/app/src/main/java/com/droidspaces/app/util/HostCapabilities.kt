@@ -19,10 +19,13 @@ import java.io.File
 data class HostCapabilities(
     val flags: Map<String, Boolean>,
     val requirementsMet: Boolean,
-    val backendVersion: String
+    val backendVersion: String,
+    val gpuFamily: String = ""
 ) {
     /** A key the backend did not report means an older build, so the control stays enabled. */
     fun has(key: String): Boolean = flags[key] ?: true
+
+    val isAdreno: Boolean get() = gpuFamily == "adreno"
 
     private val natSupported get() = has("net_ns") && has("veth")
 
@@ -58,7 +61,7 @@ data class HostCapabilities(
             forceCgroupv1 = s.forceCgroupv1 && has("cgroup2"),
             enableAnland = anland,
             enableTermuxX11 = s.enableTermuxX11 && !anland && has("termux") && has("termux_x11"),
-            enableVirgl = s.enableVirgl && has("termux"),
+            enableVirgl = s.enableVirgl && has("termux") && !isAdreno,
             enablePulseaudio = s.enablePulseaudio && has("termux"),
             disableIPv6 = s.disableIPv6 || (mode == "nat" && !has("ipv6_nat"))
         )
@@ -111,7 +114,7 @@ data class HostCapabilities(
                 for (key in obj.keys()) (obj.opt(key) as? Number)?.let { put(key, it.toInt() != 0) }
                 putAll(appFlags(context))
             }
-            HostCapabilities(flags, obj.optInt("requirements_met", 1) != 0, obj.optString("version"))
+            HostCapabilities(flags, obj.optInt("requirements_met", 1) != 0, obj.optString("version"), obj.optString("gpu_family"))
         } catch (e: Exception) {
             null
         }

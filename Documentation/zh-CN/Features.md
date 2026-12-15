@@ -92,7 +92,7 @@ keywords: droidspaces, settings, features, network, mode, hardware, access, gpu,
 
 ### 配置 VirGL 3D 加速
 
-`--virgl`，键 `enable_virgl`。仅限 Android。在 Termux 中与 Termux:X11 一起启动 VirGL 服务，并在容器内设置 `GALLIUM_DRIVER=virpipe`，让 OpenGL 程序在手机的 GPU 上渲染，而不是用软件渲染。这是 Mali 和 PowerVR GPU 上的正确选择。在高通设备上，容器内配合 GPU 访问使用 Turnip 更快；[显示指南](./Graphics-and-Audio.md)对两者做了对比。
+`--virgl`，键 `enable_virgl`。仅限 Android。在 Termux 中与 Termux:X11 一起启动 VirGL 服务，并在容器内设置 `GALLIUM_DRIVER=virpipe`，让 OpenGL 程序在手机的 GPU 上渲染，而不是用软件渲染。这是 Mali 和 PowerVR GPU 上的正确选择。在高通设备上，容器内配合 GPU 访问使用 Turnip 更快；[显示指南](./Graphics-and-Audio.md)对两者做了对比。在 Adreno 设备上 Droidspaces 会跳过 VirGL，自动配置 Turnip。
 
 ### 配置 PulseAudio
 

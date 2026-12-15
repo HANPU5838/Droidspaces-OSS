@@ -397,6 +397,7 @@
     <string name="tx11_extra_flags_placeholder">例如： -dpi 160 -force-sysvshm</string>
     <string name="enable_virgl">配置 VirGL 3D 加速</string>
     <string name="enable_virgl_description">透過 VirGL 啟用 3D 硬體加速</string>
+    <string name="virgl_not_needed_adreno">Adreno 自動使用 Turnip，無需 VirGL</string>
     <string name="virgl_extra_flags_label">VirGL 額外參數標記</string>
     <string name="virgl_extra_flags_placeholder">例如： --multi-clients --angle-vulkan</string>
     <string name="termux_requirements">Termux 需求</string>

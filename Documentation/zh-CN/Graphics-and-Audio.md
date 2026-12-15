@@ -49,18 +49,11 @@ keywords: gpu, acceleration, droidspaces, termux, x11, virgl, turnip, adreno, pu
 
 ### Turnip
 
-Turnip 是 Mesa 面向 Adreno 的开源 Vulkan 驱动，配合 Zink 还能提供 OpenGL。容器直接与 GPU 通信，因此需要 GPU 节点以及带 Turnip 的 Mesa 构建。
+Turnip 是 Mesa 面向 Adreno 的开源 Vulkan 驱动。容器直接与 GPU 通信，因此需要 GPU 节点以及带 Turnip 的 Mesa 构建。在 Adreno 设备上 Droidspaces 会自动识别 GPU 并完成 Turnip 配置：VirGL 开关会置灰并忽略，不需要手动添加环境变量。
 
-1. 在容器内安装带 Turnip 的 Mesa，步骤参见 [Mesa for Android Container](https://github.com/lfdevs/mesa-for-android-container)。
-2. 在容器配置中打开 **GPU 访问** 和 **配置 Termux:X11**，并确保 **配置 VirGL 3D 加速功能** 已关闭。
-3. 在 **高级选项** 下添加两个环境变量：
-
-   ```
-   MESA_LOADER_DRIVER_OVERRIDE=kgsl
-   TU_DEBUG=noconform
-   ```
-
-4. 启动容器。图形程序现在会在 GPU 上渲染。
+1. 在容器内安装带 Turnip 的 Mesa，步骤参见 [Mesa for Android Container](https://github.com/lfdevs/mesa-for-android-container)；选择与容器发行版匹配的构建，避免额外的 LLVM 依赖问题。
+2. 在容器配置中打开 **GPU 访问** 和 **配置 Termux:X11**。
+3. 启动容器。Droidspaces 会为容器注入 `MESA_LOADER_DRIVER_OVERRIDE=kgsl` 和 `TU_DEBUG=noconform`，图形程序在 GPU 上渲染。
 
 非 root 用户需要加入 `droidspaces-gpu` 组才能打开 GPU 节点：在容器内执行 `usermod -aG droidspaces-gpu <user>`。
 
