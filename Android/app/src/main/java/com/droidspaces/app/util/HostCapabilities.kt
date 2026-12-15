@@ -141,7 +141,10 @@ data class HostCapabilities(
             val prefs = PreferencesManager.getInstance(context)
             val boot = bootId()
             val sameBoot = boot.isNotEmpty() && boot == prefs.cachedHostCapabilitiesBootId
-            val cached = if (sameBoot) prefs.cachedHostCapabilities?.let { parse(context, it) } else null
+            val cachedJson = prefs.cachedHostCapabilities
+            val cacheComplete = cachedJson != null &&
+                runCatching { JSONObject(cachedJson).has("gpu_family") }.getOrDefault(false)
+            val cached = if (sameBoot && cacheComplete) cachedJson?.let { parse(context, it) } else null
             val installed = prefs.cachedDroidspacesVersion?.removePrefix("v")
             if (cached != null && (installed == null || installed == cached.backendVersion)) {
                 if (_state.value == null) _state.value = cached
